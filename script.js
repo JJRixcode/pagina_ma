@@ -421,12 +421,6 @@
     }, 2050);
   });
 
-  document.getElementById("celebrate").addEventListener("click", (e) => {
-    e.stopPropagation();
-    celebrate();
-    soundFanfare();
-  });
-
   card.addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
     popAt(e.clientX, e.clientY);

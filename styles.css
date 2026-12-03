@@ -98,28 +98,6 @@ body {
   animation: fadeDown .9s ease both;
 }
 
-.hint {
-  margin-top: 44px;
-  color: #dbe6ffcc;
-  font-size: .95rem;
-  letter-spacing: .02em;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  animation: fadeUp 1s .3s ease both;
-}
-.tap-dot {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 0 #f6c453aa;
-  animation: pulse 1.6s infinite;
-}
-@keyframes pulse {
-  0%   { box-shadow: 0 0 0 0 #f6c453aa; }
-  70%  { box-shadow: 0 0 0 14px #f6c45300; }
-  100% { box-shadow: 0 0 0 0 #f6c45300; }
-}
-
 .envelope {
   --w: min(340px, 82vw);
   position: relative;
@@ -235,8 +213,7 @@ body {
 .envelope.open .env-flap { transform: rotateX(180deg); z-index: 1; }
 .envelope.open .env-letter { transform: translateY(-58%); }
 .envelope.leave { transform: scale(1.25) translateY(-20px); opacity: 0; }
-.scene-envelope.leave .kicker,
-.scene-envelope.leave .hint { opacity: 0; transition: opacity .4s; }
+.scene-envelope.leave .kicker { opacity: 0; transition: opacity .4s; }
 
 /* ---------- Escena 2: tarjeta ---------- */
 .card {
@@ -448,6 +425,7 @@ body {
   display: grid;
   gap: 10px;
 }
+.message .soft { font-style: italic; color: var(--muted); font-size: .95em; }
 .message .strong {
   font-family: "Playfair Display", serif;
   font-weight: 600;
@@ -490,21 +468,6 @@ body {
   50%      { rotate: 2deg; }
 }
 
-.btn-celebrate {
-  margin-top: 22px;
-  font: 600 1rem "Poppins", sans-serif;
-  color: #fff;
-  border: 0;
-  border-radius: 999px;
-  padding: 14px 28px;
-  cursor: pointer;
-  background: linear-gradient(135deg, var(--pink), var(--rose));
-  box-shadow: 0 12px 24px -8px #c81d4eaa, inset 0 1px 0 #fff5;
-  transition: transform .2s, box-shadow .2s;
-}
-.btn-celebrate:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 16px 30px -8px #c81d4ecc, inset 0 1px 0 #fff5; }
-.btn-celebrate:active { transform: scale(.97); }
-
 /* Revelado escalonado */
 .reveal {
   opacity: 0;
@@ -514,7 +477,6 @@ body {
   transition-delay: calc(.7s + var(--i, 0) * .32s);
 }
 .card.show .reveal { opacity: 1; transform: none; filter: none; }
-.btn-celebrate.reveal { transition: opacity .8s ease, transform .2s, filter .8s ease, box-shadow .2s; transition-delay: calc(.7s + var(--i, 0) * .32s), 0s, calc(.7s + var(--i, 0) * .32s), 0s; }
 
 /* Animaciones de entrada genéricas */
 @keyframes fadeDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }

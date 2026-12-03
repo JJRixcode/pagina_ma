@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>¡Feliz Día del Médico, Cucha! 🩺💙</title>
+  <meta name="description" content="Una sorpresa especial para la mejor doctora del mundo." />
+  <meta name="theme-color" content="#0b2a6f" />
+
+  <!-- Vista previa al compartir por WhatsApp / redes -->
+  <meta property="og:title" content="💌 Tienes un mensaje especial" />
+  <meta property="og:description" content="Ábrelo… es para la mejor doctora del mundo 🩺💙" />
+  <meta property="og:image" content="https://jjrixcode.github.io/feliz-dia-del-medico/img/mama.jpg" />
+  <meta property="og:url" content="https://jjrixcode.github.io/feliz-dia-del-medico/" />
+  <meta property="og:type" content="website" />
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fondo animado -->
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="floaters" id="floaters" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <!-- Línea de electrocardiograma -->
+  <div class="ekg-strip" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none">
+      <path class="ekg-base" d="M0 40h180l12-18 14 38 16-58 16 64 12-26h170l10-12 10 22 12-10h150l12-18 14 38 16-58 16 64 12-26h170l10-12 10 22 12-10h300"/>
+      <path class="ekg-pulse" d="M0 40h180l12-18 14 38 16-58 16 64 12-26h170l10-12 10 22 12-10h150l12-18 14 38 16-58 16 64 12-26h170l10-12 10 22 12-10h300"/>
+    </svg>
+  </div>
+
+  <!-- ESCENA 1: el sobre -->
+  <main class="scene scene-envelope" id="sceneEnvelope">
+    <p class="kicker">Tienes un mensaje especial 💌</p>
+
+    <button class="envelope" id="envelope" aria-label="Abrir la tarjeta">
+      <span class="env-back"></span>
+      <span class="env-letter">
+        <span class="letter-line"></span>
+        <span class="letter-line short"></span>
+        <span class="letter-heart">💙</span>
+      </span>
+      <span class="env-front"></span>
+      <span class="env-flap"></span>
+      <span class="env-seal">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 54s-20-12.4-20-27.2C12 19 17.6 14 24 14c3.7 0 6.6 1.8 8 4.6C33.4 15.8 36.3 14 40 14c6.4 0 12 5 12 12.8C52 41.6 32 54 32 54z" fill="#fff" opacity=".95"/>
+          <rect x="28.5" y="22" width="7" height="20" rx="1.5" fill="#c81d4e"/>
+          <rect x="22" y="28.5" width="20" height="7" rx="1.5" fill="#c81d4e"/>
+        </svg>
+      </span>
+      <span class="env-to">Para: <strong>la mejor doctora</strong></span>
+    </button>
+
+    <p class="hint"><span class="tap-dot"></span> Toca el sobre para abrirlo</p>
+  </main>
+
+  <!-- ESCENA 2: la tarjeta -->
+  <main class="scene scene-card" id="sceneCard" hidden>
+    <article class="card" id="card">
+      <div class="card-shine" aria-hidden="true"></div>
+
+      <div class="photo-wrap">
+        <div class="photo-ring" aria-hidden="true"></div>
+        <img class="photo" src="img/mama.jpg" alt="Foto de mi cucha" />
+        <span class="badge" aria-hidden="true">🩺</span>
+        <span class="sparkle s1" aria-hidden="true">✦</span>
+        <span class="sparkle s2" aria-hidden="true">✦</span>
+        <span class="sparkle s3" aria-hidden="true">✧</span>
+      </div>
+
+      <p class="pre-title reveal">3 de diciembre</p>
+      <h1 class="title reveal">
+        <span class="title-script">¡Feliz</span>
+        <span class="title-main">Día del Médico!</span>
+      </h1>
+      <p class="subtitle reveal">Para la doctora más increíble del mundo: <strong>mi cucha</strong> 💙</p>
+
+      <div class="divider reveal" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 120 24"><path d="M0 12h38l6-9 8 18 7-14 5 5h56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span></span>
+      </div>
+
+      <div class="heartbeat reveal" aria-hidden="true">
+        <span class="beat-heart">❤️</span>
+        <span class="bpm">Mi corazón late por ti · <b id="bpm">72</b> lpm</span>
+      </div>
+
+      <div class="message">
+        <p class="reveal">Cucha,</p>
+        <p class="reveal">Hoy se celebra a quienes dedican su vida a cuidar la de los demás, y no se me ocurre nadie que lo merezca más que tú.</p>
+        <p class="reveal">Gracias por cada turno largo, cada desvelo y cada paciente que salió adelante gracias a tus manos y a tu corazón.</p>
+        <p class="reveal">Admiro tu vocación, tu fuerza y la ternura con la que haces todo. Eres mi ejemplo y mi mayor orgullo.</p>
+        <p class="reveal strong">¡Te quiero muchísimo! ❤️</p>
+      </div>
+
+      <div class="rx reveal">
+        <div class="rx-head"><span class="rx-symbol">℞</span> Receta del día</div>
+        <ul>
+          <li>💊 Una dosis gigante de abrazos cada 8 horas</li>
+          <li>🩹 Descanso obligatorio (aunque no te guste)</li>
+          <li>❤️ Amor ilimitado, sin fecha de vencimiento</li>
+        </ul>
+        <div class="rx-sign">Indicado por: <em>tu fan número 1</em></div>
+      </div>
+
+      <ul class="virtues reveal" aria-label="Lo que te define">
+        <li><span>🩺</span>Vocación</li>
+        <li><span>🤲</span>Entrega</li>
+        <li><span>🌟</span>Sabiduría</li>
+        <li><span>❤️</span>Amor</li>
+      </ul>
+
+      <p class="tap-tip reveal">Toca la tarjeta en cualquier parte 💕</p>
+
+      <p class="signature reveal">Con todo mi amor</p>
+
+      <button class="btn-celebrate reveal" id="celebrate">🎉 ¡Celebrar otra vez!</button>
+    </article>
+  </main>
+
+  <button class="sound-toggle" id="soundToggle" aria-label="Activar o silenciar sonido" hidden>🔊</button>
+
+  <script src="script.js"></script>
+</body>
+</html>

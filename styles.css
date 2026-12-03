@@ -448,7 +448,7 @@ body {
 .mini-photo {
   width: min(230px, 70%);
   margin: 28px auto 0;
-  padding: 8px 8px 22px;
+  padding: 8px 8px 4px;
   background: #fff;
   border-radius: 6px;
   box-shadow: 0 14px 28px -12px #0b2a6f88, 0 0 0 1px #0b2a6f12;
@@ -461,6 +461,13 @@ body {
   object-fit: cover;
   object-position: 35% 40%;
   border-radius: 3px;
+}
+.mini-photo figcaption {
+  font-family: "Great Vibes", cursive;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  color: var(--royal);
+  text-align: center;
 }
 .card.show .mini-photo.reveal { animation: sway 5s ease-in-out 3s infinite; }
 @keyframes sway {

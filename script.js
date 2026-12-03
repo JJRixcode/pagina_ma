@@ -11,7 +11,7 @@
   let W = 0, H = 0, DPR = 1;
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = W * DPR;
@@ -28,15 +28,65 @@
 
   let particles = [];
   let running = false;
+  const maxParticles = () => (isSmall() ? 260 : 480);
+
+  // Sprites pre-renderizados: dibujar imágenes es mucho más rápido que trazar formas o usar shadowBlur
+  const SPRITE = 32;
+  const spriteCache = new Map();
+  function makeCanvas(size) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    return c;
+  }
+  function shapeSprite(shape, color) {
+    const key = shape + color;
+    let c = spriteCache.get(key);
+    if (c) return c;
+    c = makeCanvas(SPRITE);
+    const g = c.getContext("2d");
+    g.translate(SPRITE / 2, SPRITE / 2);
+    g.fillStyle = color;
+    const s = SPRITE * 0.8;
+    const prev = ctxShape; ctxShape = g;
+    switch (shape) {
+      case "rect":   g.fillRect(-s / 2, -s / 4, s, s / 2); break;
+      case "circle": g.beginPath(); g.arc(0, 0, s / 2.6, 0, Math.PI * 2); g.fill(); break;
+      case "heart":  drawHeart(s * 0.95); break;
+      case "cross":  drawCross(s); break;
+      case "star":   drawStar(s); break;
+      case "ribbon": g.fillRect(-s / 10, -s / 2, s / 5, s); break;
+    }
+    ctxShape = prev;
+    spriteCache.set(key, c);
+    return c;
+  }
+  function glowSprite(color) {
+    const key = "glow" + color;
+    let c = spriteCache.get(key);
+    if (c) return c;
+    c = makeCanvas(SPRITE);
+    const g = c.getContext("2d");
+    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, "#ffffff");
+    grd.addColorStop(0.18, color);
+    grd.addColorStop(0.45, color + "55");
+    grd.addColorStop(1, color + "00");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, SPRITE, SPRITE);
+    spriteCache.set(key, c);
+    return c;
+  }
 
   function addConfetti(x, y, count, { spread = Math.PI / 3, angle = -Math.PI / 2, speed = [7, 15] } = {}) {
+    count = Math.min(count | 0, maxParticles() - particles.length);
     for (let i = 0; i < count; i++) {
       const a = angle + rand(-spread, spread);
       const v = rand(speed[0], speed[1]);
+      const shape = pick(SHAPES);
+      const color = pick(COLORS);
       particles.push({
         kind: "confetti",
-        shape: pick(SHAPES),
-        color: pick(COLORS),
+        img: shapeSprite(shape, color),
         x, y,
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v,
@@ -56,7 +106,9 @@
     soundFirework();
     const color = pick(COLORS);
     const color2 = pick(COLORS);
-    const n = isSmall() ? 46 : 70;
+    const n = Math.min(isSmall() ? 34 : 54, maxParticles() - particles.length);
+    if (n <= 0) return;
+    const glowA = glowSprite(color), glowB = glowSprite(color2);
     const heartShape = Math.random() < 0.4; // algunos estallan en forma de corazón
     for (let i = 0; i < n; i++) {
       const t = (i / n) * Math.PI * 2;
@@ -74,10 +126,10 @@
       }
       particles.push({
         kind: "spark",
-        color: i % 3 ? color : color2,
-        x, y, px: x, py: y,
+        img: i % 3 ? glowA : glowB,
+        x, y,
         vx, vy,
-        size: rand(1.6, 2.8),
+        size: rand(9, 14),
         life: 0,
         maxLife: rand(55, 85),
       });
@@ -85,7 +137,9 @@
     start();
   }
 
+  let ctxShape = ctx;
   function drawHeart(s) {
+    const ctx = ctxShape;
     ctx.beginPath();
     ctx.moveTo(0, s * 0.3);
     ctx.bezierCurveTo(-s * 0.1, s * 0.15, -s * 0.6, s * 0.05, -s * 0.6, -s * 0.25);
@@ -95,11 +149,13 @@
     ctx.fill();
   }
   function drawCross(s) {
+    const ctx = ctxShape;
     const t = s * 0.34;
     ctx.fillRect(-t / 2, -s / 2, t, s);
     ctx.fillRect(-s / 2, -t / 2, s, t);
   }
   function drawStar(s) {
+    const ctx = ctxShape;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const r = i % 2 ? s * 0.25 : s * 0.6;
@@ -110,60 +166,52 @@
     ctx.fill();
   }
 
-  function tick() {
+  let lastT = 0;
+  function tick(now) {
+    const dt = lastT ? Math.min((now - lastT) / 16.67, 3) : 1; // compensa si el celular va lento
+    lastT = now;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const dragC = Math.pow(0.985, dt), dragS = Math.pow(0.96, dt);
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
-      p.life++;
+      p.life += dt;
       const fade = 1 - p.life / p.maxLife;
-      if (fade <= 0 || p.y > H + 40) { particles.splice(i, 1); continue; }
+      if (fade <= 0 || p.y > H + 40) {
+        particles[i] = particles[particles.length - 1];
+        particles.pop();
+        continue;
+      }
 
       if (p.kind === "confetti") {
-        p.vx *= 0.985;
-        p.vy = p.vy * 0.985 + 0.22;
-        p.x += p.vx + Math.sin(p.tilt) * 0.8;
-        p.y += p.vy;
-        p.rot += p.vr;
-        p.tilt += p.vt;
+        p.vx *= dragC;
+        p.vy = p.vy * dragC + 0.22 * dt;
+        p.x += (p.vx + Math.sin(p.tilt) * 0.8) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        p.tilt += p.vt * dt;
 
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, fade * 2);
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.scale(1, Math.cos(p.tilt) * 0.6 + 0.6); // efecto de giro 3D
-        ctx.fillStyle = p.color;
-        const s = p.size;
-        switch (p.shape) {
-          case "rect":   ctx.fillRect(-s / 2, -s / 4, s, s / 2); break;
-          case "circle": ctx.beginPath(); ctx.arc(0, 0, s / 2.6, 0, Math.PI * 2); ctx.fill(); break;
-          case "heart":  drawHeart(s * 1.3); break;
-          case "cross":  drawCross(s * 1.1); break;
-          case "star":   drawStar(s * 1.1); break;
-          case "ribbon": ctx.fillRect(-s / 8, -s, s / 4, s * 2); break;
-        }
-        ctx.restore();
+        const sc = p.size / (SPRITE * 0.8) * 1.15;
+        const flip = Math.cos(p.tilt) * 0.6 + 0.6; // efecto de giro 3D
+        const c = Math.cos(p.rot), si = Math.sin(p.rot);
+        ctx.globalAlpha = fade < 0.5 ? fade * 2 : 1;
+        ctx.setTransform(DPR * c * sc, DPR * si * sc, -DPR * si * sc * flip, DPR * c * sc * flip, DPR * p.x, DPR * p.y);
+        ctx.drawImage(p.img, -SPRITE / 2, -SPRITE / 2);
       } else {
-        p.px = p.x; p.py = p.y;
-        p.vx *= 0.96;
-        p.vy = p.vy * 0.96 + 0.06;
-        p.x += p.vx;
-        p.y += p.vy;
-        ctx.save();
+        p.vx *= dragS;
+        p.vy = p.vy * dragS + 0.06 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const sz = p.size * (0.6 + fade * 0.4);
         ctx.globalAlpha = fade;
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = p.size;
-        ctx.lineCap = "round";
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = p.color;
-        ctx.beginPath();
-        ctx.moveTo(p.px, p.py);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        ctx.restore();
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.drawImage(p.img, p.x - sz / 2, p.y - sz / 2, sz, sz);
       }
     }
+    ctx.globalAlpha = 1;
     if (particles.length) requestAnimationFrame(tick);
-    else { running = false; ctx.clearRect(0, 0, W, H); }
+    else { running = false; lastT = 0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H); }
   }
   function start() {
     if (!running) { running = true; requestAnimationFrame(tick); }
@@ -179,7 +227,7 @@
     // estallido central
     setTimeout(() => addConfetti(W / 2, H * 0.45, 120 * k, { spread: Math.PI, speed: [4, 14] }), 250);
     // fuegos artificiales
-    const bursts = isSmall() ? 5 : 8;
+    const bursts = isSmall() ? 4 : 7;
     for (let i = 0; i < bursts; i++) {
       setTimeout(() => addFirework(rand(W * 0.15, W * 0.85), rand(H * 0.12, H * 0.45)), 400 + i * 380);
     }
@@ -237,7 +285,7 @@
   }
 
   /* ---------- Sonido (sintetizado, sin archivos) ---------- */
-  let audioCtx = null, master = null, reverb = null;
+  let audioCtx = null, master = null, reverb = null, noiseBuf = null;
 
   function initAudio() {
     try {
@@ -255,7 +303,7 @@
     master.connect(comp);
 
     // reverb suave (impulso generado)
-    const len = audioCtx.sampleRate * 2.4;
+    const len = audioCtx.sampleRate * 1.8;
     const imp = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = imp.getChannelData(c);
@@ -267,6 +315,11 @@
     wet.gain.value = 0.32;
     conv.connect(wet).connect(comp);
     reverb = conv;
+
+    // un solo buffer de ruido reutilizable
+    noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   }
 
   function out(node) {
@@ -293,19 +346,12 @@
     });
   }
 
-  function noiseBuffer(sec) {
-    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * sec, audioCtx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
   // Ráfaga de ruido filtrado (para popper, swoosh, explosiones)
   function noise(at, dur, { type = "bandpass", from = 1500, to = 1500, q = 0.8, vol = 0.2 } = {}) {
     if (!audioCtx) return;
     const t = audioCtx.currentTime + at;
     const src = audioCtx.createBufferSource();
-    src.buffer = noiseBuffer(dur + 0.1);
+    src.buffer = noiseBuf;
     const f = audioCtx.createBiquadFilter();
     f.type = type;
     f.Q.value = q;
@@ -317,7 +363,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g);
     out(g);
-    src.start(t);
+    src.start(t, Math.random() * 0.8);
     src.stop(t + dur + 0.1);
   }
 
@@ -363,7 +409,7 @@
   function soundFirework() {
     if (!audioCtx) return;
     noise(0, 0.9, { type: "lowpass", from: 900, to: 90, q: 0.7, vol: 0.28 }); // boom suave
-    for (let i = 0; i < 7; i++) bell(pick(PENTA) * 2, 0.12 + Math.random() * 0.6, 0.35, 0.025); // chispitas
+    for (let i = 0; i < 3; i++) bell(pick(PENTA) * 2, 0.12 + Math.random() * 0.5, 0.35, 0.03); // chispitas
   }
 
   function soundFanfare() {

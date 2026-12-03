@@ -227,7 +227,7 @@ body::before {
   width: min(560px, 100%);
   background: var(--card);
   border-radius: 28px;
-  padding: 92px clamp(22px, 6vw, 44px) 36px;
+  padding: 116px clamp(22px, 6vw, 44px) 36px;
   margin-top: 86px;
   text-align: center;
   box-shadow:
@@ -555,14 +555,14 @@ body::before {
 
 /* ---------- Celular y PC ---------- */
 @media (max-width: 420px) {
-  .card { border-radius: 24px; padding-top: 84px; margin-top: 78px; }
+  .card { border-radius: 24px; padding-top: 106px; margin-top: 78px; }
   .photo-wrap { width: 150px; height: 150px; }
   .badge { width: 44px; height: 44px; font-size: 1.35rem; }
   .message { line-height: 1.7; }
   .ekg-strip { height: 56px; bottom: 6vh; }
 }
 @media (min-width: 900px) {
-  .card { padding-top: 104px; }
+  .card { padding-top: 130px; }
   .photo-wrap { width: 196px; height: 196px; }
   .scene-card { padding-top: 120px; padding-bottom: 60px; }
   .ekg-strip { opacity: .65; }

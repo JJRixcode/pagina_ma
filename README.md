@@ -1,6 +1,8 @@
 # 🩺 ¡Feliz Día del Médico, Cucha! 💙
 
-Tarjeta animada: un sobre que se abre con confeti, fuegos artificiales (algunos en forma de corazón), emojis médicos flotando, electrocardiograma, corazón latiendo y una "receta del día".
+Tarjeta animada: un sobre que se abre con confeti, fuegos artificiales (algunos en forma de corazón), emojis médicos flotando, electrocardiograma y sonido de caja musical.
+
+👉 https://jjrixcode.github.io/pagina_ma/
 
 ## Archivos
 
@@ -8,16 +10,17 @@ Tarjeta animada: un sobre que se abre con confeti, fuegos artificiales (algunos 
 index.html   → contenido y textos de la tarjeta
 styles.css   → diseño y animaciones
 script.js    → confeti, fuegos artificiales, sonido
-img/mama.jpg → la foto
+img/mama.jpg    → foto principal
+img/ovejita.jpg → foto pequeña del final
 ```
 
 ## Cambiar los textos
 
-Todo está en `index.html`: el mensaje (`<div class="message">`), la receta (`<div class="rx">`) y la firma (`<p class="signature">`).
+El mensaje está en `index.html`, dentro de `<div class="message">`.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio nuevo **público** en GitHub, por ejemplo `feliz-dia-del-medico`.
+1. Crea un repositorio nuevo **público** en GitHub, por ejemplo `pagina_ma`.
 2. Desde esta carpeta:
 
    ```bash
@@ -25,13 +28,9 @@ Todo está en `index.html`: el mensaje (`<div class="message">`), la receta (`<d
    git add .
    git commit -m "Tarjeta Día del Médico"
    git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/feliz-dia-del-medico.git
+   git remote add origin https://github.com/JJRixcode/pagina_ma.git
    git push -u origin main
    ```
 
 3. En GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, rama `main`, carpeta `/ (root)` → **Save**.
-4. En 1–2 minutos queda en: `https://TU_USUARIO.github.io/feliz-dia-del-medico/`
-
-> 💡 Para que la foto salga en la vista previa de WhatsApp, cambia en `index.html` la línea
-> `og:image` por la URL completa (ya está puesta para JJRixcode):
-> `https://TU_USUARIO.github.io/feliz-dia-del-medico/img/mama.jpg`
+4. En 1–2 minutos queda en: `https://JJRixcode.github.io/pagina_ma/`

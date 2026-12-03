@@ -53,6 +53,7 @@
   }
 
   function addFirework(x, y) {
+    soundFirework();
     const color = pick(COLORS);
     const color2 = pick(COLORS);
     const n = isSmall() ? 46 : 70;
@@ -235,49 +236,151 @@
     }
   }
 
-  /* ---------- Sonido (melodía suave generada, sin archivos) ---------- */
-  let audioCtx = null;
-  let soundOn = true;
-  const soundBtn = document.getElementById("soundToggle");
+  /* ---------- Sonido (sintetizado, sin archivos) ---------- */
+  let audioCtx = null, master = null, reverb = null;
 
-  function note(freq, at, dur = 0.5, type = "sine", vol = 0.12) {
-    if (!audioCtx || !soundOn) return;
+  function initAudio() {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { audioCtx = null; return; }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.ratio.value = 4;
+    comp.connect(audioCtx.destination);
+
+    master = audioCtx.createGain();
+    master.gain.value = 0.9;
+    master.connect(comp);
+
+    // reverb suave (impulso generado)
+    const len = audioCtx.sampleRate * 2.4;
+    const imp = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = imp.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+    const conv = audioCtx.createConvolver();
+    conv.buffer = imp;
+    const wet = audioCtx.createGain();
+    wet.gain.value = 0.32;
+    conv.connect(wet).connect(comp);
+    reverb = conv;
+  }
+
+  function out(node) {
+    node.connect(master);
+    node.connect(reverb);
+  }
+
+  // Campana tipo caja musical
+  function bell(freq, at = 0, dur = 1.6, vol = 0.12) {
+    if (!audioCtx) return;
     const t = audioCtx.currentTime + at;
-    const o = audioCtx.createOscillator();
+    [[1, 1, 1], [2, 0.42, 0.6], [3, 0.2, 0.4], [4.16, 0.1, 0.25]].forEach(([mult, g, d]) => {
+      const o = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.value = freq * mult;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(vol * g, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * d);
+      o.connect(gain);
+      out(gain);
+      o.start(t);
+      o.stop(t + dur * d + 0.05);
+    });
+  }
+
+  function noiseBuffer(sec) {
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * sec, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  // Ráfaga de ruido filtrado (para popper, swoosh, explosiones)
+  function noise(at, dur, { type = "bandpass", from = 1500, to = 1500, q = 0.8, vol = 0.2 } = {}) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + at;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer(dur + 0.1);
+    const f = audioCtx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
     const g = audioCtx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t);
-    o.stop(t + dur + 0.05);
+    src.connect(f).connect(g);
+    out(g);
+    src.start(t);
+    src.stop(t + dur + 0.1);
   }
-  function playFanfare() {
-    // "Bip bip" de monitor + arpegio alegre
-    note(1046, 0.0, 0.12, "sine", 0.07);
-    note(1046, 0.22, 0.12, "sine", 0.07);
-    const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
-    melody.forEach((f, i) => note(f, 0.55 + i * 0.13, 0.55, "triangle", 0.1));
-    [523.25, 659.25, 783.99].forEach((f) => note(f, 1.5, 1.6, "sine", 0.06));
-  }
-  function playPop() { note(rand(700, 1200), 0, 0.15, "sine", 0.05); }
 
-  soundBtn.addEventListener("click", () => {
-    soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? "🔊" : "🔇";
-  });
-
-  /* ---------- Latidos por minuto ---------- */
-  const bpmEl = document.getElementById("bpm");
-  function animateBpm() {
-    let v = 72;
-    setInterval(() => {
-      v = Math.max(68, Math.min(120, v + ((Math.random() * 7) | 0) - 3));
-      bpmEl.textContent = v;
-    }, 1100);
+  // Acorde cálido de fondo
+  function pad(freqs, at, dur, vol = 0.035) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + at;
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1400;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.5);
+    g.gain.setValueAtTime(vol, t + dur * 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g);
+    out(g);
+    freqs.forEach((f) => {
+      [-6, 6].forEach((det) => {
+        const o = audioCtx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = f;
+        o.detune.value = det;
+        o.connect(lp);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      });
+    });
   }
+
+  const PENTA = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093]; // Do mayor pentatónica
+
+  function soundOpen() {
+    noise(0, 0.45, { type: "bandpass", from: 600, to: 3200, q: 0.6, vol: 0.12 }); // papel
+    bell(1568, 0.55, 1.2, 0.07);
+  }
+
+  function soundPopper(at = 0) {
+    noise(at, 0.09, { type: "highpass", from: 900, to: 400, q: 0.5, vol: 0.35 });
+    noise(at + 0.03, 0.6, { type: "bandpass", from: 5000, to: 2500, q: 1.5, vol: 0.06 }); // papelitos
+  }
+
+  function soundFirework() {
+    if (!audioCtx) return;
+    noise(0, 0.9, { type: "lowpass", from: 900, to: 90, q: 0.7, vol: 0.28 }); // boom suave
+    for (let i = 0; i < 7; i++) bell(pick(PENTA) * 2, 0.12 + Math.random() * 0.6, 0.35, 0.025); // chispitas
+  }
+
+  function soundFanfare() {
+    soundPopper(0);
+    soundPopper(0.05);
+    // arpegio de caja musical
+    const notes = [783.99, 1046.5, 1318.5, 1568, 2093];
+    notes.forEach((f, i) => bell(f, 0.15 + i * 0.11, 1.4, 0.11));
+    // acorde final
+    [1046.5, 1318.5, 1568].forEach((f) => bell(f, 0.8, 2.6, 0.08));
+    pad([261.63, 329.63, 392], 0.7, 3.2);
+    // pequeño remate
+    bell(2093, 1.5, 1.8, 0.06);
+    bell(2637, 1.62, 1.8, 0.05);
+  }
+
+  function soundTap() { bell(pick(PENTA), 0, 0.9, 0.08); }
 
   /* ---------- Abrir el sobre ---------- */
   const sceneEnvelope = document.getElementById("sceneEnvelope");
@@ -293,13 +396,13 @@
     if (opened) return;
     opened = true;
 
-    try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) { audioCtx = null; }
+    initAudio();
+    soundOpen();
 
     envelope.classList.add("open");
     const r = envelope.getBoundingClientRect();
     setTimeout(() => {
+      soundPopper(0);
       addConfetti(r.left + r.width / 2, r.top + r.height * 0.3, isSmall() ? 40 : 70, { spread: Math.PI / 2.2, speed: [6, 13] });
     }, 650);
 
@@ -314,22 +417,20 @@
       window.scrollTo(0, 0);
       requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("show")));
       celebrate();
-      playFanfare();
-      animateBpm();
-      if (audioCtx) soundBtn.hidden = false;
+      soundFanfare();
     }, 2050);
   });
 
   document.getElementById("celebrate").addEventListener("click", (e) => {
     e.stopPropagation();
     celebrate();
-    playFanfare();
+    soundFanfare();
   });
 
   card.addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
     popAt(e.clientX, e.clientY);
     addConfetti(e.clientX, e.clientY, 14, { spread: Math.PI, speed: [3, 8] });
-    playPop();
+    soundTap();
   });
 })();
